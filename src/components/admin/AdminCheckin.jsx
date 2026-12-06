@@ -20,6 +20,52 @@ const AVISO_BOOKING = {
   NO_CONFIGURADO: 'El aviso a Booking no está configurado en el servidor.',
 };
 
+// Cédula ecuatoriana: provincia 01-24 o 30, tercer dígito < 6 y dígito verificador módulo 10.
+const cedulaValida = (c) => {
+  if (!/^\d{10}$/.test(c)) return false;
+  const provincia = Number(c.slice(0, 2));
+  if (!((provincia >= 1 && provincia <= 24) || provincia === 30) || Number(c[2]) >= 6) return false;
+  const suma = [...c.slice(0, 9)].reduce((t, d, i) => {
+    const v = Number(d) * (i % 2 === 0 ? 2 : 1);
+    return t + (v > 9 ? v - 9 : v);
+  }, 0);
+  return (10 - (suma % 10)) % 10 === Number(c[9]);
+};
+
+const TIPOS_DOCUMENTO = {
+  CEDULA: {
+    etiqueta: 'Cédula',
+    nombre: 'la cédula',
+    ayuda: '10 dígitos.',
+    placeholder: '1712345675',
+    inputMode: 'numeric',
+    limpiar: (v) => v.replace(/\D/g, '').slice(0, 10),
+    formato: (v) => /^\d{10}$/.test(v),
+    // Solo avisa: el backend compara el número con el del titular de la reserva.
+    aviso: (v) => (cedulaValida(v) ? null : 'El dígito verificador no coincide; revisa que la cédula esté bien escrita.'),
+  },
+  PASAPORTE: {
+    etiqueta: 'Pasaporte',
+    nombre: 'el pasaporte',
+    ayuda: 'Letras y números, de 5 a 20 caracteres.',
+    placeholder: 'A1234567',
+    inputMode: 'text',
+    limpiar: (v) => v.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 20),
+    formato: (v) => /^[A-Z0-9]{5,20}$/.test(v),
+    aviso: () => null,
+  },
+  RUC: {
+    etiqueta: 'RUC',
+    nombre: 'el RUC',
+    ayuda: '13 dígitos.',
+    placeholder: '1712345675001',
+    inputMode: 'numeric',
+    limpiar: (v) => v.replace(/\D/g, '').slice(0, 13),
+    formato: (v) => /^\d{13}$/.test(v),
+    aviso: () => null,
+  },
+};
+
 const formatHora = (iso) =>
   new Intl.DateTimeFormat('es-EC', {
     timeZone: 'America/Guayaquil',
@@ -28,6 +74,7 @@ const formatHora = (iso) =>
   }).format(new Date(iso));
 
 const CheckinForm = ({ reserva, onDone, onCancel }) => {
+  const [tipoDoc, setTipoDoc] = useState('CEDULA');
   const [documento, setDocumento] = useState('');
   const [asistentes, setAsistentes] = useState(reserva.tickets);
   const [codigo, setCodigo] = useState('');
@@ -35,8 +82,21 @@ const CheckinForm = ({ reserva, onDone, onCancel }) => {
   const [sending, setSending] = useState(false);
   const [error, setError] = useState(null);
 
+  const tipo = TIPOS_DOCUMENTO[tipoDoc];
+  const formatoMal = documento !== '' && !tipo.formato(documento);
+  const aviso = documento !== '' && !formatoMal ? tipo.aviso(documento) : null;
+
+  const cambiarTipo = (nuevo) => {
+    setTipoDoc(nuevo);
+    setDocumento((d) => TIPOS_DOCUMENTO[nuevo].limpiar(d));
+  };
+
   const submit = async (e) => {
     e.preventDefault();
+    if (formatoMal) {
+      setError(`Revisa ${tipo.nombre}: debe tener ${tipo.ayuda.toLowerCase()}`);
+      return;
+    }
     setSending(true);
     setError(null);
     try {
@@ -60,21 +120,46 @@ const CheckinForm = ({ reserva, onDone, onCancel }) => {
 
   return (
     <form onSubmit={submit} className="mt-4 grid gap-3 sm:grid-cols-2 border-t border-ec-mist pt-4">
-      <div className="flex flex-col gap-1.5">
-        <label htmlFor={`doc-${id}`} className="text-sm font-bold text-ec-ink">
+      <fieldset className="flex flex-col gap-1.5 min-w-0">
+        <legend className="text-sm font-bold text-ec-ink mb-1.5">
           Documento que presenta <span className="font-normal text-ec-slate">(opcional)</span>
-        </label>
-        <input
-          id={`doc-${id}`}
-          autoComplete="off"
-          inputMode="text"
-          pattern="[A-Za-z0-9]{5,20}"
-          title="Cédula, RUC o pasaporte (5 a 20 letras o números)"
-          className={field}
-          value={documento}
-          onChange={(e) => setDocumento(e.target.value)}
-        />
-      </div>
+        </legend>
+        <div className="flex gap-2">
+          <label htmlFor={`tipo-doc-${id}`} className="sr-only">
+            Tipo de documento
+          </label>
+          <select
+            id={`tipo-doc-${id}`}
+            className={`${field.replace('w-full', 'w-32')} shrink-0`}
+            value={tipoDoc}
+            onChange={(e) => cambiarTipo(e.target.value)}
+          >
+            {Object.entries(TIPOS_DOCUMENTO).map(([valor, t]) => (
+              <option key={valor} value={valor}>
+                {t.etiqueta}
+              </option>
+            ))}
+          </select>
+          <label htmlFor={`doc-${id}`} className="sr-only">
+            Número de {tipo.nombre.replace(/^(la|el) /, '')}
+          </label>
+          <input
+            id={`doc-${id}`}
+            autoComplete="off"
+            autoCapitalize={tipoDoc === 'PASAPORTE' ? 'characters' : 'off'}
+            inputMode={tipo.inputMode}
+            placeholder={tipo.placeholder}
+            aria-invalid={formatoMal}
+            aria-describedby={`doc-ayuda-${id}`}
+            className={`${field} min-w-0 tabular-nums ${formatoMal ? 'border-red-400' : ''}`}
+            value={documento}
+            onChange={(e) => setDocumento(tipo.limpiar(e.target.value))}
+          />
+        </div>
+        <p id={`doc-ayuda-${id}`} className={`text-xs ${formatoMal ? 'text-red-700' : aviso ? 'text-amber-800' : 'text-ec-slate'}`} aria-live="polite">
+          {formatoMal ? `Incompleto: ${tipo.ayuda.toLowerCase()}` : aviso ?? tipo.ayuda}
+        </p>
+      </fieldset>
       <div className="flex flex-col gap-1.5">
         <label htmlFor={`asis-${id}`} className="text-sm font-bold text-ec-ink">
           Personas que llegaron
