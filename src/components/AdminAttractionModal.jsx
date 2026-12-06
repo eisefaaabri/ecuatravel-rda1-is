@@ -1,6 +1,7 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
 import { AtraccionesService } from '../services/api';
 import { normalizeAtraccion } from '../utils/atraccion';
+import AirportCombobox from './admin/AirportCombobox';
 
 const EMPTY_FORM = {
   nombre: '',
@@ -196,17 +197,14 @@ const AdminAttractionModal = ({ isOpen, atraccion, onClose, onSaved }) => {
 
             <div className="flex flex-col gap-1.5">
               <label htmlFor="adm-codigo" className="text-sm font-bold text-ec-ink">
-                Código de aeropuerto
+                Aeropuerto
               </label>
-              <input
+              <AirportCombobox
                 id="adm-codigo"
-                type="text"
                 required
-                maxLength={10}
-                placeholder="UIO"
-                className="w-full border border-ec-mist rounded-xl px-3 py-3 bg-white uppercase"
+                className="w-full border border-ec-mist rounded-xl px-3 py-3 bg-white"
                 value={form.codigo_aeropuerto}
-                onChange={setField('codigo_aeropuerto')}
+                onChange={(codigo) => setForm((f) => ({ ...f, codigo_aeropuerto: codigo }))}
               />
             </div>
 

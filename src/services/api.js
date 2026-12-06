@@ -74,6 +74,14 @@ api.interceptors.response.use(
   },
 );
 
+/** Aeropuertos habilitados, ordenados por número de atracciones (público). */
+export const AeropuertosService = {
+  listar: async () => {
+    const response = await api.get('/aeropuertos');
+    return response.data;
+  },
+};
+
 export const AtraccionesService = {
   getAll: async (params, customHeaders = {}) => {
     const response = await api.get('/atracciones', { params, headers: customHeaders });
