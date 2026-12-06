@@ -14,6 +14,7 @@ import AdminCatalog from './components/admin/AdminCatalog';
 import AdminCheckin from './components/admin/AdminCheckin';
 import AdminClientes from './components/admin/AdminClientes';
 import AdminStock from './components/admin/AdminStock';
+import AdminEventos from './components/admin/AdminEventos';
 import AdminPersonal from './components/admin/AdminPersonal';
 import MyReservations from './components/MyReservations';
 import { IconLayers } from './components/icons/EcuadorIcons';
@@ -362,6 +363,7 @@ const App = () => (
             <Route path="stock" element={<AdminStock />} />
             <Route path="clientes" element={<AdminClientes />} />
             <Route path="personal" element={<RequireRole roles={['ADMIN']}><AdminPersonal /></RequireRole>} />
+            <Route path="eventos" element={<RequireRole roles={['ADMIN']}><AdminEventos /></RequireRole>} />
             <Route path="*" element={<Navigate to="/admin" replace />} />
           </Route>
         </Routes>

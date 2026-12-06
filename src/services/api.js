@@ -263,6 +263,12 @@ export const AdminService = {
     return response.data;
   },
 
+  /** Eventos que el servicio de auditoría consumió del bus (RabbitMQ) y estado del bus. Solo ADMIN. */
+  getEventos: async (limit = 100) => {
+    const response = await api.get('/admin/auditoria/eventos', { params: { limit }, headers: NO_CACHE });
+    return response.data;
+  },
+
   checkin: async (reservationId, body) => {
     const response = await api.post(`/admin/reservas/${reservationId}/checkin`, body, {
       headers: { 'Idempotency-Key': crypto.randomUUID() },

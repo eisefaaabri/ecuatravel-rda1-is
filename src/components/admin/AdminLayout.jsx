@@ -10,6 +10,7 @@ export const ADMIN_NAV = [
   { to: '/admin/reservas', label: 'Reservas / Check-in', roles: ['ADMIN', 'OPERADOR'] },
   { to: '/admin/clientes', label: 'Clientes', roles: ['ADMIN', 'OPERADOR'] },
   { to: '/admin/personal', label: 'Personal', roles: ['ADMIN'] },
+  { to: '/admin/eventos', label: 'Eventos', roles: ['ADMIN'] },
 ];
 
 const navClass = ({ isActive }) =>
